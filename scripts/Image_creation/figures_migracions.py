@@ -47,7 +47,7 @@ ORANGE = "#E69F00"
 GRAY = "#9AA3AB"
 DARK = "#222222"
 
-SOURCE_TEXT = "Source: IDESCAT. Observed data 2012–2024, demographic projections 2025–2026."
+SOURCE_TEXT = "Source: IDESCAT (2012–2026)."
 
 AGE_MAP_EN = {
     "De 0 a 14 anys": "0–14",
@@ -156,7 +156,7 @@ def plot_age_structure(df: pd.DataFrame, output_path: Path, year: int = 2024):
         ax.set_yticks(centers)
         ax.set_yticklabels(AGE_ORDER)
         ax.tick_params(axis="y", labelleft=True)
-    axes[0].set_ylabel("Age group (years)")
+    axes[0].set_ylabel("Age group (yr)")
 
     young = d["Age_group"].isin(["15–29", "30–34"]).values
     pop_young = shares["Poblacio_total"][young].sum()
@@ -236,47 +236,43 @@ def plot_population_with_without_migration(df: pd.DataFrame, output_path: Path):
     d["idx_real"] = d["Poblacio_total"].values / base * 100
     d["idx_no"] = d["pop_no_mig"].values / base * 100
 
-    lo = np.floor((min(d["idx_real"].min(), d["idx_no"].min()) - 4) / 10) * 10
-    hi = np.ceil((max(d["idx_real"].max(), d["idx_no"].max()) + 4) / 10) * 10
+    lo = np.floor((min(d["idx_real"].min(), d["idx_no"].min()) - 4) / 20) * 20
+    hi = np.ceil((max(d["idx_real"].max(), d["idx_no"].max()) + 4) / 20) * 20
 
-    fig, axes = plt.subplots(2, 3, figsize=(12, 6.6), sharex=True, sharey=True)
+    fig, axes = plt.subplots(2, 3, figsize=(16, 9.5), sharex=True, sharey=True)
     for ax, group in zip(axes.flat, AGE_ORDER):
         s = d[d["Age_group"] == group].sort_values("Any")
         gain = (s["idx_real"] >= s["idx_no"]).values
         loss = ~gain
 
-        ax.axhline(100, color="#BBBBBB", linewidth=0.8, linestyle=":")
-        ax.axvspan(2024.5, s["Any"].max(), color="#000000", alpha=0.05, linewidth=0)
-        # each fill only gets a legend label if it actually appears somewhere
+        ax.axhline(100, color="#999999", linewidth=1.0, linestyle=":")
         ax.fill_between(s["Any"], s["idx_no"], s["idx_real"], where=gain,
-                        color=BLUE, alpha=0.18, linewidth=0, interpolate=True,
+                        color=BLUE, alpha=0.20, linewidth=0, interpolate=True,
                         label="Added by net migration" if gain.any() else None)
         if loss.any():
             ax.fill_between(s["Any"], s["idx_no"], s["idx_real"], where=loss,
                             color=ORANGE, alpha=0.25, linewidth=0, interpolate=True,
                             label="Lost to net emigration")
-        ax.plot(s["Any"], s["idx_no"], color=GRAY, linewidth=1.5, linestyle="--",
+        ax.plot(s["Any"], s["idx_no"], color=GRAY, linewidth=2.6, linestyle="--",
                 label="Without net migration after 2012")
-        ax.plot(s["Any"], s["idx_real"], color=DARK, linewidth=2, label="Observed / projected")
+        ax.plot(s["Any"], s["idx_real"], color=DARK, linewidth=3.2, label="Observed")
 
         end_real, end_no = s["idx_real"].iloc[-1], s["idx_no"].iloc[-1]
-        x_end = s["Any"].max() + 0.3
-        ax.text(x_end, end_real, f"{end_real - 100:+.0f}%", color=DARK, fontsize=8.5,
+        x_end = s["Any"].max() + 0.35
+        ax.text(x_end, end_real, f"{end_real - 100:+.0f}%", color=DARK, fontsize=16,
                 fontweight="bold", va="center", clip_on=False)
-        if abs(end_real - end_no) > 4:
-            ax.text(x_end, end_no, f"{end_no - 100:+.0f}%", color="#6B747C", fontsize=8.5,
+        if abs(end_real - end_no) > 5:
+            ax.text(x_end, end_no, f"{end_no - 100:+.0f}%", color="#6B747C", fontsize=15,
                     va="center", clip_on=False)
 
-        ax.set_title(f"{group} years", loc="left", fontweight="bold")
+        ax.set_title(f"{group} years", loc="left", fontsize=17, fontweight="bold", pad=14)
         ax.set_xlim(2012, 2026)
         ax.set_ylim(lo, hi)
         ax.set_xticks([2012, 2016, 2020, 2024])
+        ax.yaxis.set_major_locator(mtick.MultipleLocator(20))
+        ax.tick_params(axis="both", labelsize=15)
         ax.grid(axis="y")
         ax.set_axisbelow(True)
-
-    for ax in axes[:, 0]:
-        ax.set_ylabel("Population index (2012 = 100)")
-    axes[0, 0].text(2024.7, lo + 2, "proj.", fontsize=7.5, color="#555555")
 
     # legend built from every panel, without duplicates
     uniq = {}
@@ -284,13 +280,10 @@ def plot_population_with_without_migration(df: pd.DataFrame, output_path: Path):
         for hdl, lab in zip(*ax.get_legend_handles_labels()):
             uniq.setdefault(lab, hdl)
     fig.legend(list(uniq.values()), list(uniq.keys()), frameon=False, loc="lower center",
-               ncol=len(uniq), bbox_to_anchor=(0.5, 0.45 / fig.get_figheight()))
-    fig.subplots_adjust(wspace=0.35, hspace=0.3)
-    layout(fig,
-           "Net migration since 2012 has cut population losses at ages 0–44 and turned them into growth at 15–29",
-           "Population index (2012 = 100), with and without the net migration accumulated since 2012",
-           top_in=1.0, bottom_in=1.35,
-           footnote="Simplified counterfactual: subtracts accumulated net migration from each bracket and does not follow migrants as they age.")
+               fontsize=16, ncol=len(uniq), bbox_to_anchor=(0.5, 0.015))
+
+    fig.subplots_adjust(left=0.055, right=0.925, top=0.93, bottom=0.14, wspace=0.28, hspace=0.30)
+
     fig.savefig(output_path)
     plt.close(fig)
 
