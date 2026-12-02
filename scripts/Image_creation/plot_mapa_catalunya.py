@@ -14,9 +14,10 @@ CSV = ROOT_DIR / "data" / "raw" / "migration" / "saldo_extern_comarques.csv"
 # Períodes sense solapament; el 2021 és una ruptura de font de l'INE
 PERIODES = [
     ("2002–2008", 2002, 2008),
-    ("2009–2014", 2009, 2014),
-    ("2015–2020", 2015, 2020),
-    ("2021–2022", 2021, 2022),
+    ("2009–2016", 2009, 2016),
+    ("2017–2019", 2017, 2019),
+    ("2020–2021", 2020, 2021),
+    ("2022", 2022, 2022),
 ]
 
 df = pd.read_csv(CSV)
@@ -50,34 +51,38 @@ lim = np.nanpercentile(np.abs(gdf[cols].to_numpy(float)), 95)
 norm = Normalize(vmin=-lim, vmax=lim)
 cmap = "RdBu"
 
-# Figura
-fig, axes = plt.subplots(2, 2, figsize=(11, 10.5), layout="constrained")
-fig.get_layout_engine().set(wspace=0.01, hspace=0.04)
+# Figura: quadrícula 3 files x 2 columnes, 5 mapes + 1 espai per a la llegenda
+fig, axes = plt.subplots(3, 2, figsize=(8, 11.5), layout="constrained")
+fig.get_layout_engine().set(wspace=0.02, hspace=0.03)
+LLETRES = "abcde"
 
-for ax, (titol, ini, fi) in zip(axes.flat, PERIODES):
+for ax, lletra, (titol, ini, fi) in zip(axes.flat, LLETRES, PERIODES):
     gdf.plot(
         column=titol, cmap=cmap, norm=norm,
         linewidth=0.4, edgecolor="0.35",
         missing_kwds={"color": "lightgrey", "edgecolor": "0.5", "hatch": "///"},
         ax=ax,
     )
-    ax.set_title(titol, fontsize=14, fontweight="bold")
+    ax.set_title(f"({lletra}) {titol}", fontsize=13, fontweight="bold")
     ax.set_axis_off()
 
-axes[1, 1].legend(
+# Sisè espai (fila 3, columna 2): barra de color horitzontal + "No data"
+ax_leg = axes[2, 1]
+ax_leg.set_axis_off()
+
+cax = ax_leg.inset_axes([0.05, 0.5, 0.9, 0.05])
+sm = ScalarMappable(norm=norm, cmap=cmap)
+fig.colorbar(sm, cax=cax, orientation="horizontal", extend="both")
+cax.set_xlabel("People per 1,000 inhabitants per year", fontsize=12)
+
+ax_leg.legend(
     handles=[Patch(facecolor="lightgrey", edgecolor="0.5", hatch="///",
                    label="No data")],
-    loc="lower right", frameon=False, fontsize=9,
+    loc="center", bbox_to_anchor=(0.5, 0.3), frameon=False, fontsize=12,
 )
 
-sm = ScalarMappable(norm=norm, cmap=cmap)
-fig.colorbar(sm, ax=axes, shrink=0.6, extend="both",
-             label="People per 1.000 inhabitants per year")
 
-fig.suptitle("Net external migration by comarca (annual average)",
-             fontsize=17, fontweight="bold")
-
-ruta_figura = ROOT_DIR / "results" / "figures" / "mapa_saldo_extern_4periodes.png"
+ruta_figura = ROOT_DIR / "results" / "figures" / "mapa_saldo_extern_5periodes.png"
 ruta_figura.parent.mkdir(parents=True, exist_ok=True)
 plt.savefig(ruta_figura, dpi=300, bbox_inches="tight")
 plt.show()
