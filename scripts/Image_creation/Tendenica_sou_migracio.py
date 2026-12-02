@@ -24,25 +24,28 @@ def main():
 
     med_sou = df_com["sou_mitja"].median()
     med_saldo = df_com["saldo_mitja"].median()
-    rho_com, _ = stats.spearmanr(df_com["sou_mitja"], df_com["saldo_mitja"])
+
+    # Subconjunt per a la regressió: sense Lluçanès (continua als punts i a les medianes)
+    df_reg = df_com[df_com["comarca"] != "Lluçanès"]
+    rho_com, _ = stats.spearmanr(df_reg["sou_mitja"], df_reg["saldo_mitja"])
 
     # 3. Classificació en 4 quadrants
     def assigna_quadrant(row):
         if row["sou_mitja"] >= med_sou and row["saldo_mitja"] >= med_saldo:
-            return "Sou alt + Atracció alta"
+            return "High salary + High attraction"
         if row["sou_mitja"] < med_sou and row["saldo_mitja"] >= med_saldo:
-            return "Sou baix + Atracció alta"
+            return "Low salary + High attraction"
         if row["sou_mitja"] >= med_sou and row["saldo_mitja"] < med_saldo:
-            return "Sou alt + Atracció baixa"
-        return "Sou baix + Atracció baixa"
+            return "High salary + Low attraction"
+        return "Low salary + Low attraction"
 
     df_com["quadrant"] = df_com.apply(assigna_quadrant, axis=1)
 
     palette = {
-        "Sou alt + Atracció alta": "#1b9e77",
-        "Sou baix + Atracció baixa": "#7570b3",
-        "Sou alt + Atracció baixa": "#e7298a",
-        "Sou baix + Atracció alta": "#d95f02",
+        "High salary + High attraction": "#1b9e77",
+        "Low salary + Low attraction": "#7570b3",
+        "High salary + Low attraction": "#e7298a",
+        "Low salary + High attraction": "#d95f02",
     }
 
     # 4. Construcció del gràfic
@@ -63,9 +66,9 @@ def main():
         ax=ax,
     )
 
-    # Recta de tendència log-lineal + interval de confiança 95%
-    x_vals = df_com["sou_mitja"].values
-    y_log = np.log10(df_com["saldo_mitja"].values)
+    # Recta de tendència log-lineal + interval de confiança 95% (sense Lluçanès)
+    x_vals = df_reg["sou_mitja"].values
+    y_log = np.log10(df_reg["saldo_mitja"].values)
     slope, intercept, r_log, _, _ = stats.linregress(x_vals, y_log)
 
     x_grid = np.linspace(x_vals.min() - 200, x_vals.max() + 200, 200)
@@ -87,7 +90,7 @@ def main():
         linewidth=2.2,
         linestyle="-",
         zorder=4,
-        label=f"Tendència log-lineal (r = {r_log:.2f}, ρ = {rho_com:.2f})",
+        label=f"Log-linear trend (r = {r_log:.2f}, ρ = {rho_com:.2f})",
     )
     ax.fill_between(
         x_grid,
@@ -136,11 +139,11 @@ def main():
         )
 
 
-    ax.set_xlabel("Sou mitjà comarcal 2005–2024 (€)", fontsize=10.5)
-    ax.set_ylabel("Saldo migratori exterior mitjà anual (escala logarítmica)", fontsize=10.5)
+    ax.set_xlabel("Average county salary 2005–2024 (€)", fontsize=10.5)
+    ax.set_ylabel("Average annual net external migration (logarithmic scale)", fontsize=10.5)
     ax.grid(True, which="major", linestyle=":", alpha=0.5)
     ax.legend(
-        title="Perfil comarcal i tendència",
+        title="County profile and trend",
         loc="upper left",
         fontsize=9,
         title_fontsize=9.5,
@@ -149,7 +152,7 @@ def main():
 
     plt.tight_layout()
     plt.savefig(output_path, bbox_inches="tight")
-    print(f"Gràfic guardat a: {output_path}")
+    print(f"Figure saved to: {output_path}")
     plt.show()
 
 
