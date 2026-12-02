@@ -1,10 +1,11 @@
-import os
+from pathlib import Path
+
 import pandas as pd
 
 # 1. Rutes del teu projecte
-carpeta_desti = r"data/raw/demografia"
-ruta_entrada = os.path.join(carpeta_desti, "poblacio_raw_idescat.csv")
-ruta_sortida = os.path.join(carpeta_desti, "poblacio_idescat_agrupada.csv")
+carpeta_desti = Path(__file__).resolve().parents[2] / "data" / "raw" / "demografia"
+ruta_entrada = carpeta_desti / "poblacio_raw_idescat.csv"
+ruta_sortida = carpeta_desti / "poblacio_idescat_agrupada.csv"
 
 # 2. Diccionari d'equivalències (en minúscules per coincidir amb el CSV raw)
 mapa_edats = {
@@ -52,7 +53,9 @@ df = pd.read_csv(
     names=["Periode", "Territori", "Edat_raw", "Sexe", "Concepte", "Estat", "Valor"]
 )
 
-# Ens quedem amb Catalunya i amb S1/ (població a 1 de gener de cada any; si hi ha S2/ l'ignorem perquè no dupliqui)
+# Ens quedem amb Catalunya (comprovant-ho) i amb S1/ (població a 1 de gener de cada any; si hi ha S2/ l'ignorem perquè no dupliqui)
+assert set(df["Territori"].dropna().astype(str).str.strip()) <= {"Catalunya", "Territori"}, \
+    "El fitxer raw conté territoris diferents de Catalunya"
 df["Periode"] = df["Periode"].astype(str).str.strip()
 df = df[df["Periode"].str.startswith("S1/")].copy()
 df["Any"] = df["Periode"].str.replace("S1/", "", regex=False).astype(int)

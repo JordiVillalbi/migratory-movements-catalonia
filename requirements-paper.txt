@@ -1,0 +1,6 @@
+# Minimal environment to reproduce the data processing and the two figures of the mini-article.
+# Tested with Python 3.12.3. Install:  pip install -r requirements-paper.txt
+numpy==2.5.4
+pandas==3.0.6
+matplotlib==3.11.2
+seaborn==0.13.2

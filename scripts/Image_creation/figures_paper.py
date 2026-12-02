@@ -87,11 +87,11 @@ def plot_population_with_without_migration(df: pd.DataFrame, output_path: Path):
         gain = (s["idx_real"] >= s["idx_no"]).values
         ax.axhline(100, color="#999999", linewidth=1.0, linestyle=":")
         ax.fill_between(s["Any"], s["idx_no"], s["idx_real"], where=gain, color=BLUE,
-                        alpha=0.20, linewidth=0, interpolate=True, label="Added by net migration")
+                        alpha=0.20, linewidth=0, interpolate=True, label="Observed above counterfactual")
         ax.fill_between(s["Any"], s["idx_no"], s["idx_real"], where=~gain, color=ORANGE,
-                        alpha=0.25, linewidth=0, interpolate=True, label="Lost to net emigration")
+                        alpha=0.25, linewidth=0, interpolate=True, label="Observed below counterfactual")
         ax.plot(s["Any"], s["idx_no"], color=GRAY, linewidth=2.4, linestyle="--",
-                label="Without net migration after 2012")
+                label="Counterfactual (no net migration since 2012)")
         ax.plot(s["Any"], s["idx_real"], color=DARK, linewidth=3.0, label="Observed")
 
         end_real, end_no = s["idx_real"].iloc[-1], s["idx_no"].iloc[-1]
@@ -114,8 +114,8 @@ def plot_population_with_without_migration(df: pd.DataFrame, output_path: Path):
         ax.set_ylabel("Population index (2012 = 100)", fontsize=13)
     handles, labels = axes[0, 1].get_legend_handles_labels()
     fig.legend(handles, labels, frameon=False, loc="lower center", fontsize=14,
-               ncol=4, bbox_to_anchor=(0.5, 0.0))
-    fig.subplots_adjust(left=0.07, right=0.92, top=0.94, bottom=0.12, wspace=0.30, hspace=0.30)
+               ncol=2, bbox_to_anchor=(0.5, 0.0))
+    fig.subplots_adjust(left=0.07, right=0.92, top=0.94, bottom=0.16, wspace=0.30, hspace=0.30)
     fig.savefig(output_path)
     plt.close(fig)
 
