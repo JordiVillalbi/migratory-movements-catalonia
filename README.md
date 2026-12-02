@@ -47,7 +47,7 @@ All sources are Catalan/Spanish official statistics. Every file keeps the source
 | External immigration and emigration | `migration/immigracions_externes/`, `migration/emigracions_externes/` (one CSV per year); long-format versions in `data/processed/migration/` | 2005–2024, by region of origin/destination, nationality and sex | Idescat, from the INE residential variation / migration statistics |
 | Net external migration by comarca | `migration/saldo_extern_comarques.csv` | 2002–2022, 42 comarques, with population and rate per 1,000 inhabitants | Idescat (migration and population indicators) |
 | All migration types by comarca | `migration/migracions_totes_comarques.csv` | Internal, Spanish and external flows | Idescat |
-| Migration and population by age | `demografia/migracions_idescat_tots_els_anys.csv`, `demografia/poblacio_idescat_agrupada.csv`; result in `data/processed/demografia/estudi_impacte_migracions.csv` | Migration 2005 onwards, population 2012 onwards, grouped by age band and sex | Idescat |
+| Migration and population by age | `demografia/migracions_idescat_tots_els_anys.csv`, `demografia/poblacio_raw_idescat.csv` (manual download), `demografia/poblacio_idescat_agrupada.csv`; result in `data/processed/demografia/estudi_impacte_migracions.csv` | Migration 2005–2024 (for 2025–2026 Idescat returns copies of 2024, discarded in the analysis), population on 1 January 2012–2025 (2026 is provisional), grouped by age band and sex | Idescat |
 | Natural growth and foreign population | `demografia/creixement_nat_pob.csv`, `demografia/estructura_edat.csv` | Catalonia / Spain; foreign population 2015–2025 | Idescat (Padró continu, Census) |
 | Household income per inhabitant (RFDB) | `economics/rfdb_per_habitant_comarques_2005_2023.csv` | 2005–2023, by comarca | Idescat |
 | Personal income tax (IRPF) | `economics/irpf_2000_2024.csv` | 2000–2024, Catalonia | Idescat |
@@ -74,9 +74,11 @@ Scripts are grouped by stage; run the data processing stage first.
 | `join_csv.py` | Merges the yearly Idescat immigration/emigration CSVs into one long table |
 | `migration_with_population_comarques.py` | Downloads net external migration and population by comarca and writes `saldo_extern_comarques.csv` |
 | `DATA_atur_comarques.py` | Scrapes Idescat to build `atur_comarques.csv` |
-| `composicio_edat_sexe.py` | Downloads external migration by age group and sex from Idescat (2005–2026) into `migracions_idescat_tots_els_anys.csv` |
-| `dades_edat_pob_total.py` | Downloads population by age and regroups it into the age bands used for migration |
-| `analitzar_demografia.py` | Merges migration and population by age, computes net rates and an efficiency index, and draws yearly migration pyramids |
+| `composicio_edat_sexe.py` | Downloads external migration by age group and sex from Idescat (table 6382, 2005 onwards) into `migracions_idescat_tots_els_anys.csv`; the years after 2024 it returns are copies of 2024 |
+| `dades_edat_pob_total.py` | Regroups the five-year population classes of the manually downloaded Idescat table 9124 (`poblacio_raw_idescat.csv`) into the age bands used for migration |
+| `analitzar_demografia.py` | Merges population and migration by age group (discarding years that copy the previous year) and writes `estudi_impacte_migracions.csv` |
+| `idescat_utils.py` | Helper that detects years of an Idescat download that are copies of the previous year |
+| `check_data.py` | Consistency checks on the raw and processed age data (age classes add up to the official total, last real year, flows) |
 
 ### 2. Static figures (`scripts/Image_creation/`)
 
@@ -89,6 +91,7 @@ Scripts are grouped by stage; run the data processing stage first.
 | `rfdb_per_inhabitant_all_years.py` | Income vs migration evolution charts, including person-icon markers (`rfdb_evolution_*`, `migration_evolution_*`) |
 | `sankey_diagram_migration.py` | Interactive Plotly Sankey: origins → Catalonia → destinations |
 | `figures_migracions.py` | Age structure of net migration vs residents, net migration rate by age, and population evolution with vs without migration (`01_estructura_edat`, `02_taxa_migratoria`, `03_evolucio_composicio_edat`) |
+| `figures_paper.py` | Net migration rate heatmap by age group and year, and population by age group observed vs a counterfactual without net migration since 2012 (`fig_heatmap_taxa_migratoria`, `fig_evolucio_composicio_edat`) |
 
 
 ### 3. Animations (`scripts/Gif_creation/`)
@@ -138,7 +141,7 @@ Main packages: `pandas`, `numpy`, `geopandas`, `shapely`, `pyproj`, `fiona`, `ma
 ## Reproducing the analysis
 
 1. Create the environment (above). An internet connection is needed: several scripts download data from Idescat, and the map scripts fetch comarca boundaries from an online ArcGIS service.
-2. Run the scripts in `scripts/Data_processing/`.
+2. Run the scripts in `scripts/Data_processing/`. For the age and migration data, `python scripts/run_paper_pipeline.py` runs the data processing, the checks and `Image_creation/figures_paper.py` in order (add `--download` to re-download the migration table first; exact package versions in `requirements-paper.txt`).
 3. Run the scripts in `scripts/Image_creation/` and `scripts/Gif_creation/`.
 
 Most scripts locate the project root from their own path, but the three scripts in `Gif_creation/`
@@ -152,6 +155,7 @@ their own folder.
 - The 2021 data point has a source change at the INE, so figures treat 2021–2022 as a separate period.
 - Net migration by comarca excludes the Lluçanès (created in 2023), while unemployment includes it.
 - Annotation marks from Idescat (e.g. provisional values) are stripped during cleaning.
+- Migration by age (Idescat table 6382) ends in 2024: the 2025–2026 tables Idescat returns are copies of 2024 and are discarded. Population for 2026 is provisional, so the age analysis stops at 2025.
 
 ## AI disclaimer
 
